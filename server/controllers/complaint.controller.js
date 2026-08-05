@@ -1,0 +1,171 @@
+const fs = require("fs");
+const Complaint = require("../models/Complaint");
+const User = require("../models/User");
+
+const { CATEGORIES, STATUSES } = Complaint;
+
+// Removes an already-uploaded file when the rest of the request turns out invalid,
+// so a bad submission doesn't leave orphaned photos on disk.
+const deleteUploadedFile = (file) => {
+  if (file?.path) fs.unlink(file.path, () => {});
+};
+
+// POST /api/complaints  (protected, multipart/form-data with an "image" file)
+const createComplaint = async (req, res) => {
+  try {
+    const { title, description, category, lat, lng, address, aiCategory, aiConfidence, aiSeverity, aiDepartment, aiSummary } =
+      req.body;
+
+    if (!req.file) {
+      return res.status(400).json({ message: "A photo is required" });
+    }
+    if (!title || !description || !category) {
+      deleteUploadedFile(req.file);
+      return res.status(400).json({ message: "Title, description and category are required" });
+    }
+    if (!CATEGORIES.includes(category)) {
+      deleteUploadedFile(req.file);
+      return res.status(400).json({ message: `Category must be one of: ${CATEGORIES.join(", ")}` });
+    }
+
+    const latitude = parseFloat(lat);
+    const longitude = parseFloat(lng);
+    if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+      deleteUploadedFile(req.file);
+      return res.status(400).json({ message: "A valid location (lat/lng) is required" });
+    }
+
+    const complaint = await Complaint.create({
+      user: req.user._id,
+      title,
+      description,
+      category,
+      image: `/uploads/complaints/${req.file.filename}`,
+      location: {
+        type: "Point",
+        coordinates: [longitude, latitude], // GeoJSON order: [lng, lat]
+        address: address || "",
+      },
+      statusHistory: [{ status: "submitted", changedAt: new Date() }],
+      aiDetection: aiCategory
+        ? {
+            category: aiCategory,
+            confidence: aiConfidence ? Number(aiConfidence) : null,
+            severity: aiSeverity || null,
+            department: aiDepartment || "",
+            summary: aiSummary || "",
+          }
+        : undefined,
+    });
+
+    res.status(201).json({ complaint: complaint.toSafeObject() });
+  } catch (error) {
+    deleteUploadedFile(req.file);
+    res.status(500).json({ message: "Could not create complaint", error: error.message });
+  }
+};
+
+// GET /api/complaints?category=&status=  (public — powers the map in Module 4)
+const getComplaints = async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.category) filter.category = req.query.category;
+    if (req.query.status) filter.status = req.query.status;
+
+    const complaints = await Complaint.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .populate("user", "name");
+
+    res.status(200).json({ complaints: complaints.map((c) => c.toSafeObject()) });
+  } catch (error) {
+    res.status(500).json({ message: "Could not fetch complaints", error: error.message });
+  }
+};
+
+// GET /api/complaints/nearby?lat=&lng=&radius=  (public, radius in meters — default 5km)
+// Uses the 2dsphere index on `location` for a true geospatial query, sorted nearest-first.
+const getNearbyComplaints = async (req, res) => {
+  try {
+    const lat = parseFloat(req.query.lat);
+    const lng = parseFloat(req.query.lng);
+    const radius = parseFloat(req.query.radius) || 5000;
+
+    if (Number.isNaN(lat) || Number.isNaN(lng)) {
+      return res.status(400).json({ message: "lat and lng query params are required" });
+    }
+
+    const complaints = await Complaint.find({
+      location: {
+        $near: {
+          $geometry: { type: "Point", coordinates: [lng, lat] },
+          $maxDistance: radius,
+        },
+      },
+    }).limit(100);
+
+    res.status(200).json({ complaints: complaints.map((c) => c.toSafeObject()) });
+  } catch (error) {
+    res.status(500).json({ message: "Could not fetch nearby complaints", error: error.message });
+  }
+};
+
+// GET /api/complaints/mine  (protected)
+const getMyComplaints = async (req, res) => {
+  try {
+    const complaints = await Complaint.find({ user: req.user._id }).sort({ createdAt: -1 });
+    res.status(200).json({ complaints: complaints.map((c) => c.toSafeObject()) });
+  } catch (error) {
+    res.status(500).json({ message: "Could not fetch your complaints", error: error.message });
+  }
+};
+
+// GET /api/complaints/:id
+const getComplaintById = async (req, res) => {
+  try {
+    const complaint = await Complaint.findById(req.params.id);
+    if (!complaint) return res.status(404).json({ message: "Complaint not found" });
+    res.status(200).json({ complaint: complaint.toSafeObject() });
+  } catch (error) {
+    res.status(500).json({ message: "Could not fetch complaint", error: error.message });
+  }
+};
+
+// PATCH /api/complaints/:id/status  (protected, admin only — used by Module 12)
+const updateComplaintStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!STATUSES.includes(status)) {
+      return res.status(400).json({ message: `Status must be one of: ${STATUSES.join(", ")}` });
+    }
+
+    const complaint = await Complaint.findById(req.params.id);
+    if (!complaint) return res.status(404).json({ message: "Complaint not found" });
+
+    if (complaint.status !== status) {
+      complaint.status = status;
+      complaint.statusHistory.push({ status, changedAt: new Date() });
+
+      // Module 11 — reward the citizen the first (and only) time a complaint is verified
+      if (status === "verified" && !complaint.pointsAwarded) {
+        complaint.pointsAwarded = true;
+        await User.findByIdAndUpdate(complaint.user, { $inc: { points: 100 } });
+      }
+
+      await complaint.save();
+    }
+
+    res.status(200).json({ complaint: complaint.toSafeObject() });
+  } catch (error) {
+    res.status(500).json({ message: "Could not update status", error: error.message });
+  }
+};
+
+module.exports = {
+  createComplaint,
+  getComplaints,
+  getNearbyComplaints,
+  getMyComplaints,
+  getComplaintById,
+  updateComplaintStatus,
+};

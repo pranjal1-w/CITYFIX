@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-paper text-asphalt dark:bg-asphalt dark:text-paper font-body antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display uppercase tracking-signage;
+  }
+
+  ::selection {
+    @apply bg-amber text-asphalt;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.amber.DEFAULT");
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Respect users who've asked for less motion — pauses the signage ticker */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-marquee {
+      animation: none;
+    }
+  }
+
+  .route-line {
+    background-image: repeating-linear-gradient(
+      to right,
+      theme("colors.concrete") 0,
+      theme("colors.concrete") 6px,
+      transparent 6px,
+      transparent 14px
+    );
+    height: 2px;
+  }
+}
