@@ -5,6 +5,7 @@ import { CATEGORIES, getCategoryMeta, SEVERITY_META } from "../constants/categor
 import { CameraIcon, MapPinIcon, CheckIcon, ArrowRightIcon, SparkleIcon, SpinnerIcon } from "../components/Icons";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // must match server/middleware/upload.middleware.js
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 export default function ReportIssue() {
   const navigate = useNavigate();
@@ -37,8 +38,8 @@ export default function ReportIssue() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file");
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setError("Please choose a JPEG, PNG, WEBP or GIF image");
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
@@ -255,7 +256,7 @@ export default function ReportIssue() {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             capture="environment"
             onChange={handlePhotoChange}
             className="hidden"
