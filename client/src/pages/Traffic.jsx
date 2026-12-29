@@ -31,6 +31,7 @@ export default function Traffic() {
 
   const [accidents, setAccidents] = useState([]);
   const [loadingAccidents, setLoadingAccidents] = useState(true);
+  const [accidentsError, setAccidentsError] = useState("");
 
   const [userLocation, setUserLocation] = useState(null);
   const [locating, setLocating] = useState(false);
@@ -55,10 +56,11 @@ export default function Traffic() {
 
   const fetchAccidents = () => {
     setLoadingAccidents(true);
+    setAccidentsError("");
     api
       .get("/traffic/accidents")
       .then((res) => setAccidents(res.data.reports))
-      .catch(() => {})
+      .catch(() => setAccidentsError("Couldn't load recent accident reports."))
       .finally(() => setLoadingAccidents(false));
   };
 
@@ -317,7 +319,11 @@ export default function Traffic() {
               </form>
             )}
 
-            {!loadingAccidents && (
+            {!loadingAccidents && accidentsError && (
+              <p className="mt-3 text-xs text-danger">{accidentsError}</p>
+            )}
+
+            {!loadingAccidents && !accidentsError && (
               <ul className="mt-3 max-h-48 space-y-2 overflow-y-auto">
                 {accidents.length === 0 && (
                   <li className="text-xs text-concrete">No recent accident reports nearby.</li>
