@@ -1,8 +1,8 @@
 const AccidentReport = require("../models/AccidentReport");
 const { parseCoordinates } = require("../utils/location");
+const { parseAccidentWindowHours } = require("../utils/accidentWindow");
 
 const { SEVERITIES } = AccidentReport;
-const DEFAULT_WINDOW_HOURS = 24;
 
 // POST /api/traffic/accidents  (protected)
 const createAccidentReport = async (req, res) => {
@@ -37,7 +37,11 @@ const createAccidentReport = async (req, res) => {
 // GET /api/traffic/accidents?hours=  (public — only recent reports, accidents go stale fast)
 const getAccidentReports = async (req, res) => {
   try {
-    const hours = parseFloat(req.query.hours) || DEFAULT_WINDOW_HOURS;
+    const hours = parseAccidentWindowHours(req.query.hours);
+    if (hours === null) {
+      return res.status(400).json({ message: "hours must be greater than 0 and no more than 168" });
+    }
+
     const since = new Date(Date.now() - hours * 60 * 60 * 1000);
 
     const reports = await AccidentReport.find({ createdAt: { $gte: since } })

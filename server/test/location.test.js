@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { parseCoordinates } = require("../utils/location");
 const { parseNearbyRadius } = require("../utils/nearbyRadius");
+const { parseAccidentWindowHours } = require("../utils/accidentWindow");
 
 test("parseCoordinates accepts numeric strings and valid geographic boundaries", () => {
   assert.deepEqual(parseCoordinates("90", "-180"), { latitude: 90, longitude: -180 });
@@ -23,4 +24,13 @@ test("parseNearbyRadius applies its default and bounds", () => {
   assert.equal(parseNearbyRadius("-1"), null);
   assert.equal(parseNearbyRadius("50001"), null);
   assert.equal(parseNearbyRadius("5km"), null);
+});
+
+test("parseAccidentWindowHours applies its default and bounds", () => {
+  assert.equal(parseAccidentWindowHours(undefined), 24);
+  assert.equal(parseAccidentWindowHours("12"), 12);
+  assert.equal(parseAccidentWindowHours("0"), null);
+  assert.equal(parseAccidentWindowHours("-2"), null);
+  assert.equal(parseAccidentWindowHours("169"), null);
+  assert.equal(parseAccidentWindowHours("day"), null);
 });
