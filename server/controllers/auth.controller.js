@@ -31,6 +31,12 @@ const register = async (req, res) => {
 
     res.status(201).json({ user: user.toSafeObject(), token });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "An account with this email already exists" });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
     res.status(500).json({ message: "Registration failed", error: error.message });
   }
 };
