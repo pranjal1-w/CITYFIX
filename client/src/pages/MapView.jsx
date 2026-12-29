@@ -29,7 +29,13 @@ export default function MapView() {
   const [searchParams] = useSearchParams();
   const focusLat = parseFloat(searchParams.get("lat"));
   const focusLng = parseFloat(searchParams.get("lng"));
-  const hasFocus = !Number.isNaN(focusLat) && !Number.isNaN(focusLng);
+  const hasFocus =
+    Number.isFinite(focusLat) &&
+    Number.isFinite(focusLng) &&
+    focusLat >= -90 &&
+    focusLat <= 90 &&
+    focusLng >= -180 &&
+    focusLng <= 180;
 
   const { isLoaded, loadError } = useJsApiLoader({
     id: "cityfix-google-maps",
