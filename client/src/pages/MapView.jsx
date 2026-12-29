@@ -208,11 +208,12 @@ export default function MapView() {
       </p>
 
       {/* Controls */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Filter by category">
         {CATEGORIES.map(({ value, label, icon: Icon }) => (
           <button
             key={value}
             onClick={() => toggleCategory(value)}
+            aria-pressed={activeCategories.has(value)}
             className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeCategories.has(value)
                 ? "border-amber bg-amber/15 text-amber"
@@ -244,9 +245,10 @@ export default function MapView() {
           Nearby only (5km)
         </button>
 
-        <div className="ml-auto flex overflow-hidden rounded-md border border-concrete/40">
+        <div className="ml-auto flex overflow-hidden rounded-md border border-concrete/40" role="group" aria-label="Map display mode">
           <button
             onClick={() => setViewMode("markers")}
+            aria-pressed={viewMode === "markers"}
             className={`px-4 py-2 text-xs font-bold uppercase tracking-signage ${
               viewMode === "markers" ? "bg-amber text-asphalt" : "text-asphalt dark:text-paper"
             }`}
@@ -255,6 +257,7 @@ export default function MapView() {
           </button>
           <button
             onClick={() => setViewMode("heatmap")}
+            aria-pressed={viewMode === "heatmap"}
             className={`px-4 py-2 text-xs font-bold uppercase tracking-signage ${
               viewMode === "heatmap" ? "bg-amber text-asphalt" : "text-asphalt dark:text-paper"
             }`}
