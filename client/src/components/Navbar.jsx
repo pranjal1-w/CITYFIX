@@ -151,6 +151,7 @@ export default function Navbar() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle navigation menu"
           aria-expanded={mobileOpen}
+          aria-controls="mobile-navigation"
         >
           {mobileOpen ? <CloseIcon className="h-6 w-6" /> : <MenuIcon className="h-6 w-6" />}
         </button>
@@ -158,7 +159,10 @@ export default function Navbar() {
 
       {/* Mobile panel */}
       {mobileOpen && (
-        <div className="border-t border-concrete/25 bg-paper px-5 py-4 dark:bg-asphalt md:hidden">
+        <div
+          id="mobile-navigation"
+          className="border-t border-concrete/25 bg-paper px-5 py-4 dark:bg-asphalt md:hidden"
+        >
           <div className="flex flex-col gap-4">
             <Link
               to="/sos"
