@@ -1,24 +1,32 @@
 const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
+const normalizeEmail = require("../utils/normalizeEmail");
 
 // POST /api/auth/register
 const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
+    const normalizedEmail = normalizeEmail(email);
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      !normalizedEmail ||
+      typeof password !== "string" ||
+      !password
+    ) {
       return res.status(400).json({ message: "Name, email and password are all required" });
     }
     if (password.length < 6) {
       return res.status(400).json({ message: "Password must be at least 6 characters" });
     }
 
-    const existing = await User.findOne({ email: email.toLowerCase() });
+    const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
       return res.status(409).json({ message: "An account with this email already exists" });
     }
 
-    const user = await User.create({ name, email, password });
+    const user = await User.create({ name: name.trim(), email: normalizedEmail, password });
     const token = generateToken(user._id);
 
     res.status(201).json({ user: user.toSafeObject(), token });
@@ -32,12 +40,13 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    const normalizedEmail = normalizeEmail(email);
+    if (!normalizedEmail || typeof password !== "string" || !password) {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
     // password has `select: false` in the schema, so it must be explicitly requested here
-    const user = await User.findOne({ email: email.toLowerCase() }).select("+password");
+    const user = await User.findOne({ email: normalizedEmail }).select("+password");
     if (!user) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
