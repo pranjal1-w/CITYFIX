@@ -96,6 +96,10 @@ Runs on **http://localhost:5000**
 ### Health check
 Once the server is running: `GET http://localhost:5000/api/health` → `{ "status": "ok" }`
 
+### Server tests
+Run the server's unit tests from the project root with `npm --prefix server test`. The tests use
+Node's built-in test runner and do not require a running MongoDB instance.
+
 ## Auth API (Module 2)
 | Method | Route                | Auth required | Description               |
 |--------|-----------------------|:---:|----------------------------|
