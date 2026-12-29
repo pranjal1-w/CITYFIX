@@ -10,20 +10,22 @@ export default function Leaderboard() {
   const { isAuthenticated } = useAuth();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [myRank, setMyRank] = useState(null);
+  const [myRankError, setMyRankError] = useState("");
 
   useEffect(() => {
     api
       .get("/leaderboard")
       .then((res) => setList(res.data.leaderboard))
-      .catch(() => {})
+      .catch(() => setLoadError("Couldn't load the leaderboard right now."))
       .finally(() => setLoading(false));
 
     if (isAuthenticated) {
       api
         .get("/leaderboard/me")
         .then((res) => setMyRank(res.data))
-        .catch(() => {});
+        .catch(() => setMyRankError("Couldn't load your rank right now."));
     }
   }, [isAuthenticated]);
 
@@ -43,11 +45,13 @@ export default function Leaderboard() {
         <p className="mt-8 font-mono text-xs uppercase tracking-signage text-concrete">Loading…</p>
       )}
 
-      {!loading && list.length === 0 && (
+      {!loading && loadError && <p className="mt-8 text-sm text-danger">{loadError}</p>}
+
+      {!loading && !loadError && list.length === 0 && (
         <p className="mt-8 text-sm text-concrete">No points on the board yet — be the first.</p>
       )}
 
-      {!loading && list.length > 0 && (
+      {!loading && !loadError && list.length > 0 && (
         <ol className="mt-8 divide-y divide-concrete/20 overflow-hidden rounded-2xl border border-concrete/25">
           {list.map((entry) => (
             <li
@@ -86,6 +90,10 @@ export default function Leaderboard() {
             <TrophyIcon className="h-3.5 w-3.5" /> {myRank.points}
           </span>
         </div>
+      )}
+
+      {isAuthenticated && myRankError && (
+        <p className="mt-4 text-sm text-danger">{myRankError}</p>
       )}
 
       {!isAuthenticated && (
