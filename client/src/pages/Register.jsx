@@ -61,6 +61,8 @@ export default function Register() {
               id="name"
               name="name"
               required
+              minLength={2}
+              maxLength={60}
               autoComplete="name"
               value={form.name}
               onChange={handleChange}
