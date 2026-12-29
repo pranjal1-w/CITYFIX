@@ -22,6 +22,8 @@ export default function SOS() {
 
   const [alerts, setAlerts] = useState([]);
   const [loadingAlerts, setLoadingAlerts] = useState(isAuthenticated);
+  const [alertsError, setAlertsError] = useState("");
+  const [logError, setLogError] = useState("");
   const [copied, setCopied] = useState(false);
 
   // Best-effort, silent location capture on load so it's ready the moment it's needed
@@ -31,7 +33,7 @@ export default function SOS() {
     api
       .get("/sos/mine")
       .then((res) => setAlerts(res.data.alerts))
-      .catch(() => {})
+      .catch(() => setAlertsError("Couldn't load your alert history."))
       .finally(() => setLoadingAlerts(false));
   }, [isAuthenticated]);
 
@@ -59,11 +61,11 @@ export default function SOS() {
   // Skipped entirely when logged out; the call button itself works regardless.
   const logAlert = (type) => {
     if (!isAuthenticated) return;
-    api.post("/sos", { type, lat: location?.lat, lng: location?.lng }).catch(() => {});
-    setAlerts((prev) => [
-      { id: `temp-${Date.now()}`, type, createdAt: new Date().toISOString() },
-      ...prev,
-    ]);
+    setLogError("");
+    api
+      .post("/sos", { type, lat: location?.lat, lng: location?.lng })
+      .then((res) => setAlerts((prev) => [res.data.alert, ...prev]))
+      .catch(() => setLogError("Couldn't save this alert to your history."));
   };
 
   const mapsUrl = location ? `https://www.google.com/maps?q=${location.lat},${location.lng}` : null;
@@ -183,12 +185,16 @@ export default function SOS() {
 
       {/* Recent alerts */}
       {isAuthenticated ? (
-        !loadingAlerts &&
-        alerts.length > 0 && (
-          <div className="mt-8">
-            <h2 className="text-sm font-semibold uppercase tracking-signage text-concrete">
-              Recent alerts
-            </h2>
+        <div className="mt-8">
+          <h2 className="text-sm font-semibold uppercase tracking-signage text-concrete">
+            Recent alerts
+          </h2>
+          {loadingAlerts && <p className="mt-3 text-sm text-concrete">Loading alerts…</p>}
+          {!loadingAlerts && alertsError && <p className="mt-3 text-sm text-danger">{alertsError}</p>}
+          {!loadingAlerts && !alertsError && alerts.length === 0 && (
+            <p className="mt-3 text-sm text-concrete">No saved alerts yet.</p>
+          )}
+          {!loadingAlerts && !alertsError && alerts.length > 0 && (
             <ul className="mt-3 space-y-2">
               {alerts.map((a) => {
                 const meta = EMERGENCY_CONTACTS.find((c) => c.type === a.type);
@@ -203,8 +209,9 @@ export default function SOS() {
                 );
               })}
             </ul>
-          </div>
-        )
+          )}
+          {logError && <p className="mt-3 text-sm text-danger">{logError}</p>}
+        </div>
       ) : (
         <p className="mt-8 text-center text-xs text-concrete">
           <Link to="/login" className="font-semibold text-amber hover:underline">
