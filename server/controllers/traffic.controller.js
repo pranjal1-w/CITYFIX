@@ -9,8 +9,9 @@ const createAccidentReport = async (req, res) => {
   try {
     const { description, severity, lat, lng } = req.body;
 
-    if (!description) {
-      return res.status(400).json({ message: "A description is required" });
+    const normalizedDescription = typeof description === "string" ? description.trim() : "";
+    if (!normalizedDescription || normalizedDescription.length > 300) {
+      return res.status(400).json({ message: "Description must be between 1 and 300 characters" });
     }
     if (severity && !SEVERITIES.includes(severity)) {
       return res.status(400).json({ message: `Severity must be one of: ${SEVERITIES.join(", ")}` });
@@ -23,7 +24,7 @@ const createAccidentReport = async (req, res) => {
 
     const report = await AccidentReport.create({
       user: req.user._id,
-      description,
+      description: normalizedDescription,
       severity: severity || "minor",
       location: { type: "Point", coordinates: [coordinates.longitude, coordinates.latitude] },
     });
