@@ -2,6 +2,7 @@ const fs = require("fs");
 const mongoose = require("mongoose");
 const Complaint = require("../models/Complaint");
 const User = require("../models/User");
+const { hasValidImageSignature } = require("../utils/imageValidation");
 const { parseCoordinates } = require("../utils/location");
 const { parseNearbyRadius } = require("../utils/nearbyRadius");
 
@@ -22,6 +23,19 @@ const createComplaint = async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ message: "A photo is required" });
     }
+    const imageHeader = Buffer.alloc(12);
+    const fileHandle = await fs.promises.open(req.file.path, "r");
+    let bytesRead;
+    try {
+      ({ bytesRead } = await fileHandle.read(imageHeader, 0, imageHeader.length, 0));
+    } finally {
+      await fileHandle.close();
+    }
+    if (!hasValidImageSignature(imageHeader.subarray(0, bytesRead), req.file.mimetype)) {
+      deleteUploadedFile(req.file);
+      return res.status(400).json({ message: "The uploaded file is not a valid image" });
+    }
+
     const normalizedTitle = typeof title === "string" ? title.trim() : "";
     const normalizedDescription = typeof description === "string" ? description.trim() : "";
     if (!normalizedTitle || !normalizedDescription || !category) {

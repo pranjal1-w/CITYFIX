@@ -1,4 +1,5 @@
 const { detectFromImage } = require("../utils/geminiDetect");
+const { hasValidImageSignature } = require("../utils/imageValidation");
 
 // POST /api/ai/detect  (protected, multipart/form-data with an "image" file)
 const detectComplaint = async (req, res) => {
@@ -7,6 +8,9 @@ const detectComplaint = async (req, res) => {
   }
   if (!req.file) {
     return res.status(400).json({ message: "An image is required" });
+  }
+  if (!hasValidImageSignature(req.file.buffer, req.file.mimetype)) {
+    return res.status(400).json({ message: "The uploaded file is not a valid image" });
   }
 
   try {
