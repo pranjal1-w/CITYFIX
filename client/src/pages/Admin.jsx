@@ -35,38 +35,51 @@ export default function Admin() {
   // Overview
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
 
   // Complaints
   const [complaints, setComplaints] = useState([]);
   const [complaintsLoading, setComplaintsLoading] = useState(true);
+  const [complaintsError, setComplaintsError] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
 
   // Users
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(true);
+  const [usersError, setUsersError] = useState("");
 
   useEffect(() => {
-    api.get("/admin/stats").then((res) => setStats(res.data)).catch(() => {}).finally(() => setStatsLoading(false));
+    api
+      .get("/admin/stats")
+      .then((res) => setStats(res.data))
+      .catch(() => setStatsError("Couldn't load dashboard statistics."))
+      .finally(() => setStatsLoading(false));
   }, []);
 
   useEffect(() => {
     if (tab !== "complaints") return;
     setComplaintsLoading(true);
+    setComplaintsError("");
     const params = {};
     if (statusFilter) params.status = statusFilter;
     if (categoryFilter) params.category = categoryFilter;
     api
       .get("/admin/complaints", { params })
       .then((res) => setComplaints(res.data.complaints))
-      .catch(() => {})
+      .catch(() => setComplaintsError("Couldn't load complaints right now."))
       .finally(() => setComplaintsLoading(false));
   }, [tab, statusFilter, categoryFilter]);
 
   useEffect(() => {
     if (tab !== "users") return;
     setUsersLoading(true);
-    api.get("/admin/users").then((res) => setUsers(res.data.users)).catch(() => {}).finally(() => setUsersLoading(false));
+    setUsersError("");
+    api
+      .get("/admin/users")
+      .then((res) => setUsers(res.data.users))
+      .catch(() => setUsersError("Couldn't load users right now."))
+      .finally(() => setUsersLoading(false));
   }, [tab]);
 
   const changeStatus = async (id, status) => {
@@ -134,6 +147,7 @@ export default function Admin() {
           {statsLoading && (
             <p className="font-mono text-xs uppercase tracking-signage text-concrete">Loading stats…</p>
           )}
+          {!statsLoading && statsError && <p className="text-sm text-danger">{statsError}</p>}
 
           {!statsLoading && stats && (
             <>
@@ -268,8 +282,11 @@ export default function Admin() {
           {complaintsLoading && (
             <p className="mt-4 font-mono text-xs uppercase tracking-signage text-concrete">Loading…</p>
           )}
+          {!complaintsLoading && complaintsError && (
+            <p className="mt-4 text-sm text-danger">{complaintsError}</p>
+          )}
 
-          {!complaintsLoading && (
+          {!complaintsLoading && !complaintsError && (
             <ul className="mt-4 divide-y divide-concrete/20 overflow-hidden rounded-2xl border border-concrete/25">
               {complaints.length === 0 && (
                 <li className="p-5 text-sm text-concrete">No complaints match these filters.</li>
@@ -318,8 +335,9 @@ export default function Admin() {
           {usersLoading && (
             <p className="font-mono text-xs uppercase tracking-signage text-concrete">Loading…</p>
           )}
+          {!usersLoading && usersError && <p className="text-sm text-danger">{usersError}</p>}
 
-          {!usersLoading && (
+          {!usersLoading && !usersError && (
             <ul className="divide-y divide-concrete/20 overflow-hidden rounded-2xl border border-concrete/25">
               {users.map((u) => (
                 <li key={u.id} className="flex flex-wrap items-center gap-3 bg-card p-4 dark:bg-surface">
