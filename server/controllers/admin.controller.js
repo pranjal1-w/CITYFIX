@@ -1,4 +1,5 @@
 const Complaint = require("../models/Complaint");
+const mongoose = require("mongoose");
 const User = require("../models/User");
 const DEPARTMENTS = require("../utils/departments");
 
@@ -79,6 +80,10 @@ const getAllUsers = async (req, res) => {
 
 // PATCH /api/admin/users/:id/role
 const updateUserRole = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid user ID" });
+  }
+
   try {
     const { role } = req.body;
     if (!["citizen", "admin"].includes(role)) {
