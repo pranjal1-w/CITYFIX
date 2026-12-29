@@ -1,7 +1,6 @@
 const multer = require("multer");
-const path = require("path");
 const fs = require("fs");
-const { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } = require("../utils/imageValidation");
+const { ALLOWED_IMAGE_TYPES, IMAGE_EXTENSIONS, MAX_IMAGE_BYTES } = require("../utils/imageValidation");
 
 const uploadDir = path.join(__dirname, "..", "uploads", "complaints");
 fs.mkdirSync(uploadDir, { recursive: true });
@@ -10,7 +9,7 @@ const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => {
     const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${unique}${path.extname(file.originalname).toLowerCase()}`);
+    cb(null, `${unique}${IMAGE_EXTENSIONS[file.mimetype]}`);
   },
 });
 
