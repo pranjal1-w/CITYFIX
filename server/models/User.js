@@ -42,6 +42,8 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+userSchema.index({ points: -1, _id: 1 });
+
 // Hash password before saving, but only if it was modified
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
