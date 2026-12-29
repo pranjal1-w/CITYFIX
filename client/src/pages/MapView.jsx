@@ -10,6 +10,8 @@ const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 const LIBRARIES = ["visualization"];
 const NEARBY_RADIUS_METERS = 5000;
 const DEFAULT_CENTER = { lat: 28.6139, lng: 77.209 }; // New Delhi — same city used on the Contact page
+const parseFocusCoordinate = (value) =>
+  value === null || value.trim() === "" ? Number.NaN : Number(value);
 
 const mapContainerStyle = { width: "100%", height: "100%" };
 
@@ -27,8 +29,8 @@ const mapOptions = {
 
 export default function MapView() {
   const [searchParams] = useSearchParams();
-  const focusLat = parseFloat(searchParams.get("lat"));
-  const focusLng = parseFloat(searchParams.get("lng"));
+  const focusLat = parseFocusCoordinate(searchParams.get("lat"));
+  const focusLng = parseFocusCoordinate(searchParams.get("lng"));
   const hasFocus =
     Number.isFinite(focusLat) &&
     Number.isFinite(focusLng) &&
