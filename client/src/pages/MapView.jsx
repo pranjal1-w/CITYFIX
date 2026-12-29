@@ -42,6 +42,7 @@ export default function MapView() {
   const [fetchError, setFetchError] = useState("");
 
   const [nearby, setNearby] = useState(null);
+  const [nearbyError, setNearbyError] = useState("");
   const [useNearby, setUseNearby] = useState(false);
 
   const [activeCategories, setActiveCategories] = useState(() => new Set(CATEGORIES.map((c) => c.value)));
@@ -64,12 +65,16 @@ export default function MapView() {
   // Whenever "nearby only" is on and we know the user's location, (re)fetch the geospatial subset
   useEffect(() => {
     if (!useNearby || !userLocation) return;
+    setNearbyError("");
     api
       .get("/complaints/nearby", {
         params: { lat: userLocation.lat, lng: userLocation.lng, radius: NEARBY_RADIUS_METERS },
       })
       .then((res) => setNearby(res.data.complaints))
-      .catch(() => setNearby([]));
+      .catch(() => {
+        setNearby([]);
+        setNearbyError("Couldn't load nearby complaints right now.");
+      });
   }, [useNearby, userLocation]);
 
   const locateMe = () => {
@@ -253,6 +258,7 @@ export default function MapView() {
 
       {locationError && <p className="mt-2 text-xs text-danger">{locationError}</p>}
       {fetchError && <p className="mt-2 text-xs text-danger">{fetchError}</p>}
+      {nearbyError && useNearby && <p className="mt-2 text-xs text-danger">{nearbyError}</p>}
 
       {/* Map */}
       <div className="mt-5 h-[65vh] min-h-[420px] overflow-hidden rounded-2xl border border-concrete/25">
