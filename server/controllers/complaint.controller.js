@@ -1,4 +1,5 @@
 const fs = require("fs");
+const mongoose = require("mongoose");
 const Complaint = require("../models/Complaint");
 const User = require("../models/User");
 
@@ -122,6 +123,10 @@ const getMyComplaints = async (req, res) => {
 
 // GET /api/complaints/:id
 const getComplaintById = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid complaint ID" });
+  }
+
   try {
     const complaint = await Complaint.findById(req.params.id);
     if (!complaint) return res.status(404).json({ message: "Complaint not found" });
@@ -133,6 +138,10 @@ const getComplaintById = async (req, res) => {
 
 // PATCH /api/complaints/:id/status  (protected, admin only — used by Module 12)
 const updateComplaintStatus = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid complaint ID" });
+  }
+
   try {
     const { status } = req.body;
     if (!STATUSES.includes(status)) {
