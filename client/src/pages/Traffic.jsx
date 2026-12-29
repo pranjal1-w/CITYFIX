@@ -289,6 +289,8 @@ export default function Traffic() {
                   value={reportForm.description}
                   onChange={(e) => setReportForm((prev) => ({ ...prev, description: e.target.value }))}
                   rows={2}
+                  required
+                  maxLength={300}
                   placeholder="What happened?"
                   className="w-full rounded-md border border-concrete/35 bg-paper px-3 py-2 text-sm text-asphalt outline-none focus:border-amber dark:bg-asphalt dark:text-paper"
                 />
