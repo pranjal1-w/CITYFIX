@@ -22,9 +22,15 @@ const createComplaint = async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ message: "A photo is required" });
     }
-    if (!title || !description || !category) {
+    const normalizedTitle = typeof title === "string" ? title.trim() : "";
+    const normalizedDescription = typeof description === "string" ? description.trim() : "";
+    if (!normalizedTitle || !normalizedDescription || !category) {
       deleteUploadedFile(req.file);
       return res.status(400).json({ message: "Title, description and category are required" });
+    }
+    if (normalizedTitle.length > 120 || normalizedDescription.length > 1000) {
+      deleteUploadedFile(req.file);
+      return res.status(400).json({ message: "Title must be at most 120 characters and description at most 1000" });
     }
     if (!CATEGORIES.includes(category)) {
       deleteUploadedFile(req.file);
@@ -39,8 +45,8 @@ const createComplaint = async (req, res) => {
 
     const complaint = await Complaint.create({
       user: req.user._id,
-      title,
-      description,
+      title: normalizedTitle,
+      description: normalizedDescription,
       category,
       image: `/uploads/complaints/${req.file.filename}`,
       location: {
