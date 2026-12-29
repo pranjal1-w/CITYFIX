@@ -24,6 +24,7 @@ export default function ComplaintDetail() {
 
   useEffect(() => {
     setLoading(true);
+    setError("");
     api
       .get(`/complaints/${id}`)
       .then((res) => setComplaint(res.data.complaint))
