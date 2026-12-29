@@ -45,8 +45,9 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ message: err.message });
   }
 
-  res.status(err.status || 500).json({
-    message: err.message || "Something went wrong on the server",
+  const status = err.status || 500;
+  res.status(status).json({
+    message: status < 500 ? err.message : "Something went wrong on the server",
   });
 });
 
