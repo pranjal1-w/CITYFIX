@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Complaint = require("../models/Complaint");
 const User = require("../models/User");
 const { parseCoordinates } = require("../utils/location");
+const { parseNearbyRadius } = require("../utils/nearbyRadius");
 
 const { CATEGORIES, STATUSES } = Complaint;
 
@@ -89,10 +90,13 @@ const getComplaints = async (req, res) => {
 const getNearbyComplaints = async (req, res) => {
   try {
     const coordinates = parseCoordinates(req.query.lat, req.query.lng);
-    const radius = parseFloat(req.query.radius) || 5000;
+    const radius = parseNearbyRadius(req.query.radius);
 
     if (!coordinates) {
       return res.status(400).json({ message: "lat and lng query params are required" });
+    }
+    if (radius === null) {
+      return res.status(400).json({ message: "radius must be between 1 and 50000 meters" });
     }
 
     const complaints = await Complaint.find({
