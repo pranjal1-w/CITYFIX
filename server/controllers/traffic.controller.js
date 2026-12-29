@@ -1,4 +1,5 @@
 const AccidentReport = require("../models/AccidentReport");
+const { parseCoordinates } = require("../utils/location");
 
 const { SEVERITIES } = AccidentReport;
 const DEFAULT_WINDOW_HOURS = 24;
@@ -15,9 +16,8 @@ const createAccidentReport = async (req, res) => {
       return res.status(400).json({ message: `Severity must be one of: ${SEVERITIES.join(", ")}` });
     }
 
-    const latitude = parseFloat(lat);
-    const longitude = parseFloat(lng);
-    if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+    const coordinates = parseCoordinates(lat, lng);
+    if (!coordinates) {
       return res.status(400).json({ message: "A valid location (lat/lng) is required" });
     }
 
@@ -25,7 +25,7 @@ const createAccidentReport = async (req, res) => {
       user: req.user._id,
       description,
       severity: severity || "minor",
-      location: { type: "Point", coordinates: [longitude, latitude] },
+      location: { type: "Point", coordinates: [coordinates.longitude, coordinates.latitude] },
     });
 
     res.status(201).json({ report: report.toSafeObject() });

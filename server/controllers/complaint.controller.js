@@ -2,6 +2,7 @@ const fs = require("fs");
 const mongoose = require("mongoose");
 const Complaint = require("../models/Complaint");
 const User = require("../models/User");
+const { parseCoordinates } = require("../utils/location");
 
 const { CATEGORIES, STATUSES } = Complaint;
 
@@ -29,9 +30,8 @@ const createComplaint = async (req, res) => {
       return res.status(400).json({ message: `Category must be one of: ${CATEGORIES.join(", ")}` });
     }
 
-    const latitude = parseFloat(lat);
-    const longitude = parseFloat(lng);
-    if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+    const coordinates = parseCoordinates(lat, lng);
+    if (!coordinates) {
       deleteUploadedFile(req.file);
       return res.status(400).json({ message: "A valid location (lat/lng) is required" });
     }
@@ -44,7 +44,7 @@ const createComplaint = async (req, res) => {
       image: `/uploads/complaints/${req.file.filename}`,
       location: {
         type: "Point",
-        coordinates: [longitude, latitude], // GeoJSON order: [lng, lat]
+        coordinates: [coordinates.longitude, coordinates.latitude], // GeoJSON order: [lng, lat]
         address: address || "",
       },
       statusHistory: [{ status: "submitted", changedAt: new Date() }],
@@ -88,18 +88,17 @@ const getComplaints = async (req, res) => {
 // Uses the 2dsphere index on `location` for a true geospatial query, sorted nearest-first.
 const getNearbyComplaints = async (req, res) => {
   try {
-    const lat = parseFloat(req.query.lat);
-    const lng = parseFloat(req.query.lng);
+    const coordinates = parseCoordinates(req.query.lat, req.query.lng);
     const radius = parseFloat(req.query.radius) || 5000;
 
-    if (Number.isNaN(lat) || Number.isNaN(lng)) {
+    if (!coordinates) {
       return res.status(400).json({ message: "lat and lng query params are required" });
     }
 
     const complaints = await Complaint.find({
       location: {
         $near: {
-          $geometry: { type: "Point", coordinates: [lng, lat] },
+          $geometry: { type: "Point", coordinates: [coordinates.longitude, coordinates.latitude] },
           $maxDistance: radius,
         },
       },

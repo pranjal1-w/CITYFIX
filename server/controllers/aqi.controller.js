@@ -1,4 +1,5 @@
 const OPENWEATHER_BASE = "https://api.openweathermap.org/data/2.5";
+const { parseCoordinates } = require("../utils/location");
 
 // OpenWeatherMap's own Air Quality Index is a simple 1–5 scale (not the 0–500 US EPA
 // scale you might be used to seeing quoted for Indian cities). We display it as-is,
@@ -31,17 +32,16 @@ const getAQI = async (req, res) => {
     return res.status(503).json({ message: "AQI data isn't configured on this server" });
   }
 
-  const lat = parseFloat(req.query.lat);
-  const lng = parseFloat(req.query.lng);
-  if (Number.isNaN(lat) || Number.isNaN(lng)) {
+  const coordinates = parseCoordinates(req.query.lat, req.query.lng);
+  if (!coordinates) {
     return res.status(400).json({ message: "lat and lng query params are required" });
   }
 
   try {
     const key = process.env.OPENWEATHER_API_KEY;
     const [weatherRes, pollutionRes] = await Promise.all([
-      fetch(`${OPENWEATHER_BASE}/weather?lat=${lat}&lon=${lng}&appid=${key}&units=metric`),
-      fetch(`${OPENWEATHER_BASE}/air_pollution?lat=${lat}&lon=${lng}&appid=${key}`),
+      fetch(`${OPENWEATHER_BASE}/weather?lat=${coordinates.latitude}&lon=${coordinates.longitude}&appid=${key}&units=metric`),
+      fetch(`${OPENWEATHER_BASE}/air_pollution?lat=${coordinates.latitude}&lon=${coordinates.longitude}&appid=${key}`),
     ]);
 
     if (!weatherRes.ok || !pollutionRes.ok) {

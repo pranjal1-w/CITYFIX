@@ -1,4 +1,5 @@
 const SOSAlert = require("../models/SOSAlert");
+const { parseCoordinates } = require("../utils/location");
 
 const { TYPES } = SOSAlert;
 
@@ -13,15 +14,17 @@ const createAlert = async (req, res) => {
       return res.status(400).json({ message: `Type must be one of: ${TYPES.join(", ")}` });
     }
 
-    const latitude = parseFloat(lat);
-    const longitude = parseFloat(lng);
-    const hasLocation = !Number.isNaN(latitude) && !Number.isNaN(longitude);
+    const hasLocation = lat !== undefined || lng !== undefined;
+    const coordinates = hasLocation ? parseCoordinates(lat, lng) : null;
+    if (hasLocation && !coordinates) {
+      return res.status(400).json({ message: "A valid location (lat/lng) is required" });
+    }
 
     const alert = await SOSAlert.create({
       user: req.user._id,
       type,
       location: hasLocation
-        ? { type: "Point", coordinates: [longitude, latitude] }
+        ? { type: "Point", coordinates: [coordinates.longitude, coordinates.latitude] }
         : undefined,
     });
 
