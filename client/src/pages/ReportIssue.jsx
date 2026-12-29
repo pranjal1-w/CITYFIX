@@ -195,12 +195,13 @@ export default function ReportIssue() {
           <label className="text-xs font-semibold uppercase tracking-signage text-concrete">
             Category
           </label>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Complaint category">
             {CATEGORIES.map(({ value, label, icon: Icon }) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setForm((prev) => ({ ...prev, category: value }))}
+                aria-pressed={form.category === value}
                 className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors ${
                   form.category === value
                     ? "border-amber bg-amber/15 text-amber"
